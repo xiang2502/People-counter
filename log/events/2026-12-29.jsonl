@@ -410,3 +410,9 @@
 {"type": "OBJECT_IN_GATE", "gate": "gate_01", "tracks": [], "severity": "WARNING", "details": {"height_mm": 1149, "footprint_m2": 0.03, "seconds": 3.2}, "timestamp": 1798532719.6424649, "ts": "2026-12-29T16:25:19.645952"}
 {"type": "OBJECT_IN_GATE", "gate": "gate_01", "tracks": [], "severity": "WARNING", "details": {"height_mm": 1152, "footprint_m2": 0.03, "seconds": 3.0}, "timestamp": 1798532738.6320062, "ts": "2026-12-29T16:25:38.632419"}
 {"type": "OBJECT_IN_GATE", "gate": "gate_01", "tracks": [], "severity": "WARNING", "details": {"height_mm": 1156, "footprint_m2": 0.03, "seconds": 3.1}, "timestamp": 1798532758.9506927, "ts": "2026-12-29T16:25:58.951680"}
+{"type": "OBJECT_IN_GATE", "gate": "gate_01", "tracks": [], "severity": "WARNING", "details": {"height_mm": 1147, "footprint_m2": 0.03, "seconds": 3.9}, "timestamp": 1798532900.454321, "ts": "2026-12-29T16:28:20.455574"}
+{"event": "OCCUPANCY_CHANGE", "gate": "gate_01", "dir": null, "track_id": -1, "height_mm": null, "in": 1, "out": 1, "occ": 0, "ts": "2026-12-29T16:29:39.374822"}
+{"event": "OCCUPANCY_CHANGE", "gate": "gate_01", "dir": null, "track_id": -1, "height_mm": null, "in": 1, "out": 1, "occ": 1, "ts": "2026-12-29T16:29:53.366917"}
+{"event": "OCCUPANCY_CHANGE", "gate": "gate_01", "dir": null, "track_id": -1, "height_mm": null, "in": 1, "out": 1, "occ": 0, "ts": "2026-12-29T16:30:19.040396"}
+{"event": "OCCUPANCY_CHANGE", "gate": "gate_01", "dir": null, "track_id": -1, "height_mm": null, "in": 1, "out": 1, "occ": 1, "ts": "2026-12-29T16:30:21.340614"}
+{"type": "LOITERING", "gate": "gate_01", "tracks": [29], "severity": "WARNING", "details": {"dwell_seconds": 30.0, "max_allowed": 30}, "timestamp": 1798533051.3896005, "ts": "2026-12-29T16:30:51.391967"}
