@@ -1,0 +1,415 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "People Counter E-Gates Configuration Schema",
+  "description": "Schema definition and documentation for etc/config.json",
+  "type": "object",
+  "required": ["sensor", "detector", "depth_filter", "tracking", "counting", "anomaly", "gui", "logging"],
+  "properties": {
+    "sensor": {
+      "type": "object",
+      "description": "Hardware depth + RGB camera configuration (Orbbec Femto Bolt overhead mount)",
+      "required": ["type", "depth_resolution", "depth_fps", "color_resolution", "color_fps", "floor_distance_mm"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["orbbec_femto_bolt", "hikvision", "rtsp", "file"],
+          "description": "Sensor driver to use. 'orbbec_femto_bolt' for live depth+RGB hardware, 'hikvision'/'rtsp' for IP camera RGB stream, 'file' for video replay."
+        },
+        "source": {
+          "type": "string",
+          "description": "Video file, folder of videos, or RTSP URL when type is 'file' or 'rtsp'"
+        },
+        "ip": {
+          "type": "string",
+          "description": "Hikvision camera IPv4 address when type is 'hikvision' (default: '192.168.1.64')"
+        },
+        "port": {
+          "type": "integer",
+          "default": 554,
+          "description": "RTSP port when type is 'hikvision' (default: 554)"
+        },
+        "username": {
+          "type": "string",
+          "description": "RTSP username when type is 'hikvision'"
+        },
+        "password": {
+          "type": "string",
+          "description": "RTSP password when type is 'hikvision'"
+        },
+        "channel": {
+          "type": "string",
+          "default": "102",
+          "description": "Hikvision RTSP channel (e.g. '101' main stream, '102' sub stream)"
+        },
+        "loop": {
+          "type": "boolean",
+          "default": false,
+          "description": "Replay: restart the video(s) at the end instead of stopping"
+        },
+        "depth_resolution": {
+          "type": "array",
+          "items": { "type": "integer" },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "[width, height] in pixels for depth stream (Femto Bolt: [640, 576], or [320, 288] for longer range)"
+        },
+        "depth_fps": {
+          "type": "integer",
+          "default": 30,
+          "description": "Target frame rate for depth stream"
+        },
+        "color_resolution": {
+          "type": "array",
+          "items": { "type": "integer" },
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "[width, height] in pixels for RGB stream (Femto Bolt: [1280, 960] for 4:3)"
+        },
+        "output_resolution": {
+          "type": "array",
+          "items": { "type": "integer" },
+          "minItems": 2,
+          "maxItems": 2,
+          "default": [640, 480],
+          "description": "[width, height] the aligned frames are scaled to. Zones and pixel thresholds refer to this size; keep the aspect ratio of color_resolution."
+        },
+        "color_fps": {
+          "type": "integer",
+          "default": 30,
+          "description": "Target frame rate for RGB stream"
+        },
+        "floor_distance_mm": {
+          "type": "number",
+          "minimum": 1500,
+          "maximum": 5000,
+          "default": 2800,
+          "description": "Physical distance in mm from sensor lens to floor. Measured once during installation."
+        },
+        "reconnect_attempts": {
+          "type": "integer",
+          "default": 5,
+          "description": "Number of reconnection retries if USB connection drops"
+        },
+        "reconnect_delay_sec": {
+          "type": "number",
+          "default": 2.0,
+          "description": "Delay in seconds between reconnection attempts"
+        }
+      }
+    },
+    "detector": {
+      "type": "object",
+      "description": "Primary head detector configuration (YOLOX)",
+      "required": ["exp_file", "weights", "conf_threshold", "nms_threshold", "input_size", "device", "num_classes"],
+      "properties": {
+        "exp_file": {
+          "type": "string",
+          "description": "Path to YOLOX experiment config file (e.g. 'model/people_counter_exp.py')"
+        },
+        "weights": {
+          "type": "string",
+          "description": "Path to trained weights file (.pth)"
+        },
+        "conf_threshold": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "default": 0.45,
+          "description": "Minimum confidence threshold to accept a detection"
+        },
+        "nms_threshold": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0,
+          "default": 0.45,
+          "description": "Non-Maximum Suppression (NMS) IoU overlap threshold"
+        },
+        "input_size": {
+          "type": "array",
+          "items": { "type": "integer" },
+          "minItems": 2,
+          "maxItems": 2,
+          "default": [416, 416],
+          "description": "YOLOX inference input dimensions [height, width]"
+        },
+        "device": {
+          "type": "string",
+          "default": "auto",
+          "description": "Inference device: 'auto' (CUDA, then Apple GPU 'mps', then CPU), 'cpu', 'mps' or 'cuda:0'"
+        },
+        "containment_threshold": {
+          "type": "number",
+          "default": 0.6,
+          "description": "Drop a box when this share of the smaller of it and a more confident box overlaps (one person, one box: head box in a body box, whole-lane ghost box). 0 = off"
+        },
+        "fp16": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable half-precision FP16 inference on supported GPUs"
+        },
+        "num_classes": {
+          "type": "integer",
+          "default": 1,
+          "description": "Number of target classes (1 = head/person)"
+        }
+      }
+    },
+    "depth_filter": {
+      "type": "object",
+      "description": "Depth height-from-floor filtering to eliminate non-human objects",
+      "required": ["enabled", "min_head_height_mm", "max_head_height_mm"],
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable height validation using depth data"
+        },
+        "min_head_height_mm": {
+          "type": "number",
+          "default": 1200,
+          "description": "Minimum acceptable head height in mm (rejects rolling luggage, trolleys, carts)"
+        },
+        "max_head_height_mm": {
+          "type": "number",
+          "default": 2100,
+          "description": "Maximum acceptable head height in mm"
+        }
+      }
+    },
+    "calibration": {
+      "type": "object",
+      "description": "Floor calibration (GUI Calibration tab) and parallax correction",
+      "properties": {
+        "file": {
+          "type": "string",
+          "default": "etc/calibration.json",
+          "description": "Saved floor plane + camera intrinsics"
+        },
+        "ground_correction": {
+          "type": "boolean",
+          "default": true,
+          "description": "Count/filter people at the floor point below their head instead of the head's image position (removes parallax)"
+        },
+        "default_head_height_mm": {
+          "type": "number",
+          "default": 1600,
+          "description": "Head height assumed when the head has no depth reading (and for video replay)"
+        }
+      }
+    },
+    "depth_analysis": {
+      "type": "object",
+      "description": "Depth-based checks independent of the color detector (live camera only)",
+      "properties": {
+        "enabled": {"type": "boolean", "default": true, "description": "Detect objects and people with depth"},
+        "background_file": {"type": "string", "default": "etc/background_depth.npz", "description": "Empty-gate depth, captured by Calibrate Floor"},
+        "min_object_height_mm": {"type": "number", "default": 150, "description": "How much closer than the empty gate a pixel must be to count as something new"},
+        "min_object_area_cm2": {"type": "number", "default": 250, "description": "Ignore smaller blobs (noise)"},
+        "object_alert_seconds": {"type": "number", "default": 3, "description": "An object without a person must stay this long to raise OBJECT IN GATE"},
+        "head_separation_mm": {"type": "number", "default": 250, "description": "Minimum distance between two heads found by depth"},
+        "validate_heads": {"type": "boolean", "default": true, "description": "Only count a height peak as a person if it looks like a head from above (rejects stretched arms, hands, backpacks)"},
+        "confirm_frames": {"type": "integer", "default": 5, "description": "Consecutive frames a depth condition must hold before alerting"}
+      }
+    },
+    "fusion": {
+      "type": "object",
+      "description": "YOLOX + depth fusion before ByteTrack (live camera and RGB + depth recordings)",
+      "properties": {
+        "enabled": {"type": "boolean", "default": true, "description": "Track depth head peaks confirmed by YOLOX instead of YOLOX boxes alone"},
+        "head_box_mm": {"type": "number", "default": 250, "description": "Real size of the box given to the tracker for every head"},
+        "depth_confirm_frames": {"type": "integer", "default": 3, "description": "Frames in a row a depth head without YOLOX must be seen before it may start a track"},
+        "drop_yolox_on_background": {"type": "boolean", "default": true, "description": "Drop YOLOX boxes where depth sees only the empty gate (kiosk, posters)"},
+        "yolox_min_conf": {"type": "number", "default": 0.1, "description": "Weakest YOLOX box that can still confirm a depth head"},
+        "duplicate_mm": {"type": "number", "default": 220, "description": "Two detections closer than this are the same head; the less trusted one is dropped"}
+      }
+    },
+    "recording": {
+      "type": "object",
+      "description": "RGB + depth recordings of the live camera (Record button)",
+      "properties": {
+        "dir": {"type": "string", "default": "recordings", "description": "Folder for recordings"}
+      }
+    },
+    "tracking": {
+      "type": "object",
+      "description": "ByteTrack multi-object tracker parameters",
+      "required": ["track_thresh", "track_buffer", "match_thresh", "low_thresh"],
+      "properties": {
+        "track_thresh": {
+          "type": "number",
+          "default": 0.45,
+          "description": "High-confidence detection threshold for first-stage association"
+        },
+        "coast_frames": {"type": "integer", "default": 5, "description": "ID locking: frames a track keeps its ID on screen (predicted position) when its detection is missed"},
+        "confirm_frames": {"type": "integer", "default": 3, "description": "ID locking: frames a new track has to be seen again before it is dropped"},
+        "max_center_dist": {"type": "number", "default": 0.5, "description": "ID locking: match by centre distance (in box diagonals) when boxes do not overlap; 0 = IoU only"},
+        "max_center_growth": {"type": "number", "default": 0.5, "description": "ID locking: how much the distance gate may grow while a track is lost"},
+        "lost_match_frames": {"type": "integer", "default": 5, "description": "ID locking: lost tracks older than this only re-match by overlap"},
+        "max_height_diff_mm": {"type": "number", "default": 250, "description": "ID locking: never match boxes whose depth heights differ more than this"},
+        "ghost_px": {"type": "number", "default": 60, "description": "A lost track this close to a tracked person is the same person under a new ID and is removed (it would count as a second person)"},
+        "track_buffer": {
+          "type": "integer",
+          "default": 10,
+          "description": "Number of frames to keep a lost track alive before removing"
+        },
+        "match_thresh": {
+          "type": "number",
+          "default": 0.7,
+          "description": "IoU matching distance threshold for stage 1 association"
+        },
+        "low_thresh": {
+          "type": "number",
+          "default": 0.25,
+          "description": "Minimum confidence threshold to recover low-confidence detections in stage 2"
+        }
+      }
+    },
+    "counting": {
+      "type": "object",
+      "description": "Bidirectional counting and zone occupancy settings",
+      "required": ["mode", "zones_file"],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["bidirectional", "unidirectional"],
+          "default": "bidirectional",
+          "description": "Counting mode"
+        },
+        "zones_file": {
+          "type": "string",
+          "default": "etc/zones.json",
+          "description": "Path to JSON file containing counting line coordinates and ROI polygon"
+        },
+        "roi_filter": {
+          "type": "boolean",
+          "default": true,
+          "description": "Ignore detections whose centre lies outside the drawn ROI polygon(s)"
+        },
+        "line_dead_band_px": {"type": "number", "default": 20, "description": "Positions this close to the counting line never change a track's side (standing on the line, jitter)"},
+        "settle_frames": {"type": "integer", "default": 2, "description": "Frames in a row on the other side before a crossing counts"},
+        "count_cooldown_frames": {"type": "integer", "default": 10, "description": "Frames between two counts of the same track"},
+        "handover_frames": {"type": "integer", "default": 15, "description": "A new track may take over a track lost at the line within this many frames (counts the crossing)"},
+        "handover_px": {"type": "number", "default": 150, "description": "... if it appears within this distance of where the lost track was last seen"},
+        "count_point": {"type": "string", "enum": ["head", "floor"], "default": "head", "description": "Which point of a person crosses the counting line: head (where the head appears, what you see when drawing) or floor (the floor point below it; with a low camera it only moves through a narrow strip)"}
+      }
+    },
+    "anomaly": {
+      "type": "object",
+      "description": "E-gate security anomaly detection thresholds",
+      "required": ["tailgating", "wrong_direction", "loitering"],
+      "properties": {
+        "tailgating": {
+          "type": "object",
+          "required": ["enabled", "min_gap_frames", "min_separation_mm"],
+          "properties": {
+            "enabled": { "type": "boolean", "default": true },
+            "mode": {
+              "type": "string",
+              "enum": ["occupancy", "distance"],
+              "default": "occupancy",
+              "description": "occupancy: min_people or more people in the gate ROI at once is tailgating. distance: crossings close in time / heads close together (min_gap_frames, min_separation_mm)"
+            },
+            "min_people": {"type": "integer", "default": 2, "description": "occupancy mode: this many people in the gate at once is tailgating"},
+            "confirm_frames": {"type": "integer", "default": 2, "description": "occupancy mode: frames (within confirm_window) that must show min_people before alerting"},
+            "confirm_window": {"type": "integer", "default": 4, "description": "occupancy mode: the last N frames confirm_frames is counted in"},
+            "min_gap_frames": {
+              "type": "integer",
+              "default": 5,
+              "description": "distance mode: consecutive line crossings fewer than N frames apart trigger tailgating"
+            },
+            "min_separation_mm": {
+              "type": "number",
+              "default": 400,
+              "description": "distance mode: two simultaneous heads separated by less than N mm trigger proximity alert"
+            }
+          }
+        },
+        "wrong_direction": {
+          "type": "object",
+          "required": ["enabled", "alert"],
+          "properties": {
+            "enabled": { "type": "boolean", "default": true },
+            "alert": { "type": "boolean", "default": true }
+          }
+        },
+        "loitering": {
+          "type": "object",
+          "required": ["enabled", "max_dwell_seconds"],
+          "properties": {
+            "enabled": { "type": "boolean", "default": true },
+            "max_dwell_seconds": {
+              "type": "number",
+              "default": 30.0,
+              "description": "Maximum seconds a person can remain inside the ROI before triggering loitering"
+            }
+          }
+        }
+      }
+    },
+    "gui": {
+      "type": "object",
+      "description": "CustomTkinter commissioning desktop GUI configuration",
+      "required": ["enabled", "theme", "color_theme", "window_size", "refresh_rate_ms"],
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Launch CustomTkinter desktop interface unless --no-gui is specified"
+        },
+        "alert_display_seconds": {
+          "type": "number",
+          "default": 5,
+          "description": "How long a wrong-direction / tailgating / loitering alert stays on the dashboard"
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["dark", "light", "system"],
+          "default": "dark",
+          "description": "CustomTkinter appearance mode"
+        },
+        "color_theme": {
+          "type": "string",
+          "default": "blue",
+          "description": "CustomTkinter color palette"
+        },
+        "window_size": {
+          "type": "array",
+          "items": { "type": "integer" },
+          "minItems": 2,
+          "maxItems": 2,
+          "default": [1280, 800],
+          "description": "[width, height] of commissioning desktop window"
+        },
+        "refresh_rate_ms": {
+          "type": "integer",
+          "default": 66,
+          "description": "GUI render poll interval in ms (~15 FPS). Processing loop remains at 30 FPS."
+        }
+      }
+    },
+    "logging": {
+      "type": "object",
+      "description": "Logging parameters for console, rotating logs, CSV and JSONL",
+      "required": ["level", "dir", "rotation", "retention"],
+      "properties": {
+        "level": {
+          "type": "string",
+          "enum": ["DEBUG", "INFO", "WARNING", "ERROR"],
+          "default": "INFO"
+        },
+        "dir": {
+          "type": "string",
+          "default": "log/"
+        },
+        "rotation": {
+          "type": "string",
+          "default": "10 MB"
+        },
+        "retention": {
+          "type": "string",
+          "default": "7 days"
+        }
+      }
+    }
+  }
+}

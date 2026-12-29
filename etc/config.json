@@ -1,0 +1,127 @@
+{
+  "$schema": "./config.schema.json",
+  "sensor": {
+    "type": "orbbec_femto_bolt",
+    "depth_resolution": [
+      640,
+      576
+    ],
+    "depth_fps": 30,
+    "color_resolution": [
+      1280,
+      960
+    ],
+    "output_resolution": [
+      640,
+      480
+    ],
+    "color_fps": 30,
+    "floor_distance_mm": 2800,
+    "reconnect_attempts": 5,
+    "reconnect_delay_sec": 2
+  },
+  "detector": {
+    "exp_file": "model/yolox_voc_s.py",
+    "weights": "weights/kepala_version_4.pth",
+    "hef": "weights/kepala_version_4.hef",
+    "conf_threshold": 0.52,
+    "nms_threshold": 0.45,
+    "input_size": [
+      480,
+      640
+    ],
+    "device": "auto",
+    "fp16": false,
+    "num_classes": 1
+  },
+  "depth_filter": {
+    "enabled": true,
+    "min_head_height_mm": 1200,
+    "max_head_height_mm": 2100
+  },
+  "calibration": {
+    "file": "etc/calibration.json",
+    "ground_correction": true,
+    "default_head_height_mm": 1600
+  },
+  "depth_analysis": {
+    "enabled": true,
+    "background_file": "etc/background_depth.npz",
+    "min_object_height_mm": 150,
+    "min_object_area_cm2": 250,
+    "object_alert_seconds": 3,
+    "head_separation_mm": 250,
+    "validate_heads": true,
+    "confirm_frames": 5
+  },
+  "fusion": {
+    "enabled": true,
+    "head_box_mm": 250,
+    "depth_confirm_frames": 3,
+    "drop_yolox_on_background": true,
+    "yolox_min_conf": 0.1
+  },
+  "recording": {
+    "dir": "recordings"
+  },
+  "tracking": {
+    "track_thresh": 0.45,
+    "track_buffer": 10,
+    "match_thresh": 0.7,
+    "low_thresh": 0.25,
+    "coast_frames": 5,
+    "confirm_frames": 3,
+    "max_center_dist": 0.5,
+    "max_center_growth": 0.5,
+    "lost_match_frames": 5,
+    "max_height_diff_mm": 250,
+    "ghost_px": 60
+  },
+  "counting": {
+    "mode": "bidirectional",
+    "zones_file": "etc/zones.json",
+    "roi_filter": true,
+    "line_dead_band_px": 15,
+    "settle_frames": 2,
+    "count_cooldown_frames": 10,
+    "handover_frames": 15,
+    "handover_px": 150,
+    "count_point": "head"
+  },
+  "anomaly": {
+    "tailgating": {
+      "enabled": true,
+      "mode": "occupancy",
+      "min_people": 2,
+      "confirm_frames": 2,
+      "confirm_window": 4,
+      "min_gap_frames": 5,
+      "min_separation_mm": 400
+    },
+    "wrong_direction": {
+      "enabled": true,
+      "alert": true
+    },
+    "loitering": {
+      "enabled": true,
+      "max_dwell_seconds": 30
+    }
+  },
+  "gui": {
+    "enabled": true,
+    "theme": "dark",
+    "color_theme": "blue",
+    "window_size": [
+      1280,
+      800
+    ],
+    "refresh_rate_ms": 33,
+    "alert_display_seconds": 5
+  },
+  "logging": {
+    "level": "INFO",
+    "dir": "log/",
+    "rotation": "10 MB",
+    "retention": "7 days"
+  }
+}

@@ -1,0 +1,18 @@
+#!/bin/sh
+# Run the test suite before every commit. Bypass in an emergency with: git commit --no-verify
+#
+# Python interpreter: set once per clone with
+#   git config hooks.python /opt/miniconda3/envs/yolox_fix/bin/python
+PY="$(git config --get hooks.python || echo python)"
+
+if ! "$PY" -c "import torch, torchvision, pytest" >/dev/null 2>&1; then
+    echo "pre-commit: '$PY' lacks torch/torchvision/pytest."
+    echo "            Set the env with: git config hooks.python /path/to/env/bin/python"
+    exit 1
+fi
+
+echo "pre-commit: running tests with $PY"
+"$PY" -m pytest || {
+    echo "pre-commit: tests failed, commit aborted."
+    exit 1
+}

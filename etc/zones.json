@@ -1,0 +1,41 @@
+{
+  "gate_01": {
+    "frame_size": [
+      640,
+      480
+    ],
+    "counting_line": {
+      "start": [
+        326,
+        57
+      ],
+      "end": [
+        322,
+        347
+      ],
+      "direction_in": "left_to_right"
+    },
+    "roi_zone": {
+      "polygon": [
+        [
+          101,
+          53
+        ],
+        [
+          593,
+          15
+        ],
+        [
+          586,
+          370
+        ],
+        [
+          101,
+          342
+        ]
+      ],
+      "description": "Gate lane ROI, drawn by hand. Detections outside are ignored when counting.roi_filter is true.",
+      "max_occupancy": 2
+    }
+  }
+}
